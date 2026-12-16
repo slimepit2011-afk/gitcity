@@ -209,11 +209,163 @@ function buildDemoSnippet(name: string, lang: string, district: string, loc: num
   return `// ${district}/${name} (${loc} lines)\n// Hyperion OS — Nebula Core Architecture\n\nexport interface TelemetrySample {\n  readonly timestamp: number;\n  readonly frameMs: number;\n  readonly drawCalls: number;\n  readonly activeDistrict: string;\n}\n\nexport function computeSkylineElevation(loc: number, activity: number): number {\n  const structuralHeight = Math.log2(Math.max(8, loc)) * 2.85;\n  const activityBoost = 1 + activity * 0.14;\n  return Number((structuralHeight * activityBoost).toFixed(2));\n}\n\nexport const MODULE_SIGNATURE = {\n  district: '${district}',\n  file: '${name}',\n  linesOfCode: ${loc},\n} as const;\n`;
 }
 
-export function createDemoCity(): CityScanResult {
-  const files: FileNode[] = [];
-  let seed = 17;
+export interface DemoCityMeta {
+  id: 'hyperion-core' | 'aether-kernel' | 'lumina-studio';
+  name: string;
+  tagline: string;
+}
 
-  for (const district of DEMO_BLUEPRINTS) {
+export const DEMO_CITIES: DemoCityMeta[] = [
+  {
+    id: 'hyperion-core',
+    name: 'hyperion-core',
+    tagline: '3D Engine & AI Platform',
+  },
+  {
+    id: 'aether-kernel',
+    name: 'aether-kernel',
+    tagline: 'Rust Microkernel & Mesh',
+  },
+  {
+    id: 'lumina-studio',
+    name: 'lumina-studio',
+    tagline: 'Design System & WebGL',
+  },
+];
+
+const AETHER_KERNEL_BLUEPRINTS: DemoDistrictBlueprint[] = [
+  {
+    name: 'kernel/sched',
+    files: [
+      { name: 'work_stealer.rs', ext: '.rs', lang: 'Rust', loc: 785, commits: 54, heat: 0.96 },
+      { name: 'preempt_timer.rs', ext: '.rs', lang: 'Rust', loc: 520, commits: 36, heat: 0.89 },
+      { name: 'numa_balancer.rs', ext: '.rs', lang: 'Rust', loc: 610, commits: 41, heat: 0.91 },
+      { name: 'runqueue.rs', ext: '.rs', lang: 'Rust', loc: 445, commits: 28, heat: 0.78 },
+      { name: 'futex_wait.rs', ext: '.rs', lang: 'Rust', loc: 340, commits: 22, heat: 0.65 },
+      { name: 'context_switch.c', ext: '.c', lang: 'C', loc: 295, commits: 19, heat: 0.72 },
+      { name: 'cpu_topology.c', ext: '.c', lang: 'C', loc: 260, commits: 15, heat: 0.52 },
+    ],
+  },
+  {
+    name: 'kernel/mm',
+    files: [
+      { name: 'slab_allocator.rs', ext: '.rs', lang: 'Rust', loc: 690, commits: 44, heat: 0.93 },
+      { name: 'page_table.rs', ext: '.rs', lang: 'Rust', loc: 580, commits: 35, heat: 0.85 },
+      { name: 'virt_arena.rs', ext: '.rs', lang: 'Rust', loc: 430, commits: 26, heat: 0.74 },
+      { name: 'tlb_shootdown.c', ext: '.c', lang: 'C', loc: 315, commits: 21, heat: 0.68 },
+      { name: 'oom_reaper.rs', ext: '.rs', lang: 'Rust', loc: 245, commits: 14, heat: 0.48 },
+      { name: 'hugepages.rs', ext: '.rs', lang: 'Rust', loc: 310, commits: 18, heat: 0.59 },
+    ],
+  },
+  {
+    name: 'mesh/transport',
+    files: [
+      { name: 'quic_mux.go', ext: '.go', lang: 'Go', loc: 640, commits: 47, heat: 0.92 },
+      { name: 'gossip_ring.go', ext: '.go', lang: 'Go', loc: 530, commits: 38, heat: 0.87 },
+      { name: 'raft_log.go', ext: '.go', lang: 'Go', loc: 710, commits: 51, heat: 0.95 },
+      { name: 'zero_copy_io.go', ext: '.go', lang: 'Go', loc: 420, commits: 29, heat: 0.81 },
+      { name: 'tls_handshake.go', ext: '.go', lang: 'Go', loc: 365, commits: 24, heat: 0.69 },
+      { name: 'health_probe.go', ext: '.go', lang: 'Go', loc: 215, commits: 16, heat: 0.51 },
+    ],
+  },
+  {
+    name: 'storage/wal',
+    files: [
+      { name: 'segment_writer.rs', ext: '.rs', lang: 'Rust', loc: 560, commits: 33, heat: 0.86 },
+      { name: 'compactor.rs', ext: '.rs', lang: 'Rust', loc: 495, commits: 27, heat: 0.79 },
+      { name: 'crc32c_simd.c', ext: '.c', lang: 'C', loc: 280, commits: 17, heat: 0.61 },
+      { name: 'snapshot_index.sql', ext: '.sql', lang: 'SQL', loc: 320, commits: 20, heat: 0.64 },
+      { name: 'ledger_schema.sql', ext: '.sql', lang: 'SQL', loc: 245, commits: 15, heat: 0.53 },
+    ],
+  },
+  {
+    name: 'ops/cluster',
+    files: [
+      { name: 'bootstrap.sh', ext: '.sh', lang: 'Shell', loc: 240, commits: 19, heat: 0.66 },
+      { name: 'chaos_netem.sh', ext: '.sh', lang: 'Shell', loc: 195, commits: 14, heat: 0.58 },
+      { name: 'topology.yml', ext: '.yml', lang: 'YAML', loc: 210, commits: 22, heat: 0.71 },
+      { name: 'prometheus.yml', ext: '.yml', lang: 'YAML', loc: 165, commits: 12, heat: 0.44 },
+      { name: 'bench_suite.py', ext: '.py', lang: 'Python', loc: 385, commits: 25, heat: 0.77 },
+    ],
+  },
+  {
+    name: 'docs',
+    files: [
+      { name: 'KERNEL_DESIGN.md', ext: '.md', lang: 'Markdown', loc: 420, commits: 29, heat: 0.74 },
+      { name: 'RAFT_INVARIANTS.md', ext: '.md', lang: 'Markdown', loc: 315, commits: 18, heat: 0.61 },
+      { name: 'BENCHMARKS.md', ext: '.md', lang: 'Markdown', loc: 260, commits: 23, heat: 0.72 },
+      { name: 'SECURITY_MODEL.md', ext: '.md', lang: 'Markdown', loc: 210, commits: 14, heat: 0.49 },
+    ],
+  },
+];
+
+const LUMINA_STUDIO_BLUEPRINTS: DemoDistrictBlueprint[] = [
+  {
+    name: 'src/canvas',
+    files: [
+      { name: 'WebGLCompositor.ts', ext: '.ts', lang: 'TypeScript', loc: 720, commits: 52, heat: 0.95 },
+      { name: 'BezierEngine.ts', ext: '.ts', lang: 'TypeScript', loc: 590, commits: 41, heat: 0.9 },
+      { name: 'SpringPhysics.ts', ext: '.ts', lang: 'TypeScript', loc: 460, commits: 34, heat: 0.86 },
+      { name: 'ColorGrading.glsl', ext: '.glsl', lang: 'Shader', loc: 340, commits: 26, heat: 0.84 },
+      { name: 'GlassRefract.glsl', ext: '.glsl', lang: 'Shader', loc: 295, commits: 22, heat: 0.81 },
+      { name: 'TileCache.ts', ext: '.ts', lang: 'TypeScript', loc: 380, commits: 21, heat: 0.66 },
+      { name: 'HitTester.ts', ext: '.ts', lang: 'TypeScript', loc: 265, commits: 18, heat: 0.59 },
+    ],
+  },
+  {
+    name: 'src/components',
+    files: [
+      { name: 'StageViewport.tsx', ext: '.tsx', lang: 'TSX', loc: 540, commits: 43, heat: 0.93 },
+      { name: 'LayerInspector.tsx', ext: '.tsx', lang: 'TSX', loc: 480, commits: 37, heat: 0.88 },
+      { name: 'TimelineScrubber.tsx', ext: '.tsx', lang: 'TSX', loc: 415, commits: 31, heat: 0.82 },
+      { name: 'ColorWheel.tsx', ext: '.tsx', lang: 'TSX', loc: 325, commits: 24, heat: 0.75 },
+      { name: 'CommandBar.tsx', ext: '.tsx', lang: 'TSX', loc: 290, commits: 21, heat: 0.71 },
+      { name: 'ToolbarDock.tsx', ext: '.tsx', lang: 'TSX', loc: 235, commits: 17, heat: 0.62 },
+      { name: 'ExportModal.tsx', ext: '.tsx', lang: 'TSX', loc: 310, commits: 19, heat: 0.64 },
+    ],
+  },
+  {
+    name: 'packages/tokens',
+    files: [
+      { name: 'surfaces.css', ext: '.css', lang: 'CSS', loc: 340, commits: 35, heat: 0.89 },
+      { name: 'typography.css', ext: '.css', lang: 'CSS', loc: 260, commits: 24, heat: 0.76 },
+      { name: 'motion.css', ext: '.css', lang: 'CSS', loc: 215, commits: 19, heat: 0.68 },
+      { name: 'palette.json', ext: '.json', lang: 'JSON', loc: 180, commits: 22, heat: 0.71 },
+      { name: 'breakpoints.json', ext: '.json', lang: 'JSON', loc: 95, commits: 11, heat: 0.42 },
+    ],
+  },
+  {
+    name: 'packages/export',
+    files: [
+      { name: 'svgSerializer.ts', ext: '.ts', lang: 'TypeScript', loc: 470, commits: 29, heat: 0.79 },
+      { name: 'pngEncoder.js', ext: '.js', lang: 'JavaScript', loc: 390, commits: 23, heat: 0.71 },
+      { name: 'webmMuxer.js', ext: '.js', lang: 'JavaScript', loc: 440, commits: 26, heat: 0.75 },
+      { name: 'pdfVector.ts', ext: '.ts', lang: 'TypeScript', loc: 360, commits: 19, heat: 0.62 },
+    ],
+  },
+  {
+    name: 'docs',
+    files: [
+      { name: 'DESIGN_SYSTEM.md', ext: '.md', lang: 'Markdown', loc: 390, commits: 27, heat: 0.77 },
+      { name: 'SHADER_GUIDE.md', ext: '.md', lang: 'Markdown', loc: 280, commits: 18, heat: 0.63 },
+      { name: 'KEYBOARD_MAP.md', ext: '.md', lang: 'Markdown', loc: 175, commits: 14, heat: 0.51 },
+    ],
+  },
+];
+
+export function createDemoCity(
+  demoId: DemoCityMeta['id'] = 'hyperion-core'
+): CityScanResult {
+  const blueprints =
+    demoId === 'aether-kernel'
+      ? AETHER_KERNEL_BLUEPRINTS
+      : demoId === 'lumina-studio'
+        ? LUMINA_STUDIO_BLUEPRINTS
+        : DEMO_BLUEPRINTS;
+  const files: FileNode[] = [];
+  let seed = demoId === 'aether-kernel' ? 97 : demoId === 'lumina-studio' ? 211 : 17;
+
+  for (const district of blueprints) {
     for (const f of district.files) {
       seed += 13;
       const relPath = district.name === 'root' ? f.name : `${district.name}/${f.name}`;
@@ -293,8 +445,8 @@ export function createDemoCity(): CityScanResult {
     .sort((a, b) => b.totalLoc - a.totalLoc);
 
   return {
-    repoName: 'hyperion-core (Demo City)',
-    repoPath: 'demo://hyperion-core',
+    repoName: demoId,
+    repoPath: `demo://${demoId}`,
     isDemo: true,
     isGitRepo: true,
     scannedAt: new Date().toISOString(),

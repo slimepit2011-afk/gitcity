@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createDemoCity } from './data/demoCity';
+import { createDemoCity, type DemoCityMeta } from './data/demoCity';
 import { buildCityLayout } from './layout/cityLayout';
 import { CityScene, type HoverEvent } from './engine/CityScene';
-import { TopBar } from './components/TopBar';
+import { GITHUB_REPO_URL, TopBar } from './components/TopBar';
 import { CommandPalette } from './components/CommandPalette';
 import { HoverTooltip } from './components/HoverTooltip';
 import { InspectorDrawer } from './components/InspectorDrawer';
@@ -48,6 +48,8 @@ export const App: React.FC = () => {
   const layout = useMemo(() => buildCityLayout(city), [city]);
 
   useEffect(() => {
+    // Only probe the local read-only scanner in local dev mode — never on public web deploys
+    if (!import.meta.env.DEV) return;
     fetch('/api/repos')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -56,7 +58,7 @@ export const App: React.FC = () => {
         }
       })
       .catch(() => {
-        // Offline fallback
+        // Offline / static fallback
       });
   }, []);
 
@@ -155,10 +157,10 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [searchOpen, selectedBuilding]);
 
-  const handleSelectDemo = useCallback(() => {
+  const handleSelectDemo = useCallback((demoId: DemoCityMeta['id']) => {
     setErrorBanner(null);
     setSelectedBuilding(null);
-    setCity(createDemoCity());
+    setCity(createDemoCity(demoId));
   }, []);
 
   const handleSelectRepo = useCallback(async (repoName: string) => {
@@ -311,6 +313,21 @@ export const App: React.FC = () => {
           onHoverDistrict={handleHoverDistrict}
           onToggleHotOnly={() => setHotOnly((v) => !v)}
         />
+      )}
+
+      {/* Bottom-Right Open Source GitHub Attribution Pill (hides when drawer is open) */}
+      {!chromeHidden && !selectedBuilding && (
+        <a
+          href={GITHUB_REPO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="vision-glass tactile-btn fixed right-5 z-30 hidden lg:flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[11.5px] font-medium opacity-85 hover:opacity-100"
+          style={{ bottom: 'max(20px, env(safe-area-inset-bottom))' }}
+        >
+          <span>Open Source</span>
+          <span className="opacity-45">·</span>
+          <span>Star on GitHub ↗</span>
+        </a>
       )}
 
       {/* ⌘K Spotlight Command Palette */}
